@@ -76,7 +76,7 @@ No control without a function was found. Example data is labelled as a demo ever
 | Interface logic | 23 | passed |
 | Browser journeys, phone and accessibility | 12 | passed |
 | Smoke test against Docker Compose, before and after a restart | | passed |
-| Smoke test in one container with 512 MB and 0.1 processor | | passed |
+| Smoke test in one container with 512 MB and 0.1 processor, with PostgreSQL and with a temporary SQLite file | | passed |
 | Lint, format and types of both parts | | clean |
 | `npm audit` | | no known vulnerabilities |
 | `pip-audit` | | one, not reachable: see [SECURITY.md](SECURITY.md#known-limits) |
@@ -94,10 +94,11 @@ Measured with `scripts/measure_performance.py` on a laptop with 16 processor thr
 | 200 charts, 20 at a time | 80 per second, 95% within 0.3 to 0.4 seconds |
 | Memory of the server | 123 MB at rest, up to 830 MB under this load |
 
-With 512 MB of memory and 0.1 processor, the app starts in about 30 seconds and imports 100,000 rows in about 32 seconds, using less than 300 MB.
+With 512 MB of memory and 0.1 processor (simulated with Docker, not measured on Render), the app starts in 20 to 60 seconds. With PostgreSQL it imported 100,000 rows in about 32 seconds, using less than 300 MB. The demo data takes 16 to 20 seconds; the first import in a new container took 85 seconds.
 
 ## Remaining risks
 
+- **Render:** the two blueprints were checked against Render's schema and simulated locally. No deployment on Render has been verified yet.
 - **AI providers:** requests, refusals and errors were tested with simulated answers. A real key may still show differences, for example a model that does not support structured answers.
 - **AI texts:** the number check finds wrong numbers, not wrong reasoning. Interpretations are labelled and need judgement.
 - **macOS:** the start file was checked for syntax but not run on a Mac.

@@ -114,21 +114,23 @@ To run the backend tests on PostgreSQL, set `TEST_DATABASE_URL=postgresql://user
 
 ## Deployment
 
-### Render, free
+### Render
 
-[`render.yaml`](render.yaml) describes one free web service with the worker inside and one free PostgreSQL database that also stores the uploaded files.
+| | [`render.yaml`](render.yaml) | [`deploy/render-demo.yaml`](deploy/render-demo.yaml) |
+| --- | --- | --- |
+| Services | Web service and PostgreSQL, which also stores the uploaded files | Web service only, with a temporary SQLite file |
+| Data | Kept | **Lost whenever the service sleeps, restarts or is updated** |
+| Free plans | Yes, if the workspace has no other free database. **The free database expires after 30 days** and is deleted 14 days later unless you upgrade it | Yes |
+| Good for | Real use (with paid plans) | Showing the app |
 
 1. In the [Render Dashboard](https://dashboard.render.com), choose **New > Blueprint** and connect this repository.
-2. Check the two resources and choose **Deploy Blueprint**. All settings, including the encryption key, are created automatically.
-3. Check the result: `python scripts/smoke_test.py https://<your-service>.onrender.com`
+2. For the demo, enter `deploy/render-demo.yaml` as **Blueprint Path**.
+3. Check the resources and choose **Deploy Blueprint**. All settings, including the encryption key, are created automatically.
+4. Check the result: `python scripts/smoke_test.py https://<your-service>.onrender.com`
 
-Know the limits before you rely on it:
+Free web services sleep after 15 minutes without visitors, and the next visit takes about a minute. All free web services of a workspace share 750 hours a month; when they are used up, Render suspends all of them until the next month. Importing the demo data takes about 20 seconds, and up to a minute and a half right after a new start. A file of 100,000 rows takes about half a minute.
 
-- The service sleeps after 15 minutes without visitors, and the next visit takes about a minute.
-- **The free database expires after 30 days** and is deleted 14 days later unless you upgrade it. Render allows one free database per workspace.
-- A file of 100,000 rows takes about half a minute to import.
-
-For permanent use, change both plans in `render.yaml` to paid ones and raise the limits below them. Render keeps backups of paid databases.
+For permanent use, change both plans in `render.yaml` to paid ones, raise the limits below them, and set `DEMO_MODE` to `"false"`. Render keeps backups of paid databases.
 
 ### Elsewhere
 

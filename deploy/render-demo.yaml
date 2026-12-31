@@ -1,0 +1,37 @@
+# Free public demo on Render without a separate database: one service with a temporary SQLite file.
+# ALL DATA IS LOST when the service sleeps (after 15 minutes without visitors), restarts or is updated.
+# To keep data, use ../render.yaml instead.
+services:
+  - type: web
+    name: insightforge-analytics
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////data/insightforge.db
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: DEMO_MODE
+        value: "true"
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      # Measured with 512 MB of memory and a tenth of a processor.
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      - key: MAX_ROWS
+        value: "100000"
+      - key: MAX_WORKSPACE_MB
+        value: "50"
+      - key: MAX_DATASETS
+        value: "20"
+      - key: JOB_MEMORY_MB
+        value: "300"
+      - key: ANALYSIS_CONCURRENCY
+        value: "1"
+      - key: POLARS_MAX_THREADS
+        value: "1"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
