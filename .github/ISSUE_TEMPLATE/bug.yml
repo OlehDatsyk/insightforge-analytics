@@ -1,0 +1,30 @@
+name: Bug report
+description: Something does not work as described, or a number looks wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not post passwords, API keys or real business data. A few invented rows that show the problem are best.
+        Report security problems privately, as described in SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: For a wrong number, include the rows, the settings and the value you expected.
+    validations: { required: true }
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Version or commit, operating system, browser, how it is hosted
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message or log lines
+      render: text

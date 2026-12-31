@@ -1,0 +1,150 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { database: SQLite, url: "" }
+          - { database: PostgreSQL, url: "postgresql://postgres:test@localhost:5432/postgres" }
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-retries 20
+    defaults:
+      run: { working-directory: backend }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: backend/requirements*.txt }
+      - run: pip install --require-hashes -r requirements-dev.txt
+      - run: ruff check . ../scripts && ruff format --check . ../scripts
+      - run: mypy app
+      - run: pytest -n auto
+        env:
+          TEST_DATABASE_URL: ${{ matrix.url }}
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run: { working-directory: frontend }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  contract:
+    name: Web interface matches the API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: backend/requirements.txt }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: pip install --require-hashes -r backend/requirements.txt
+      - run: npm ci
+        working-directory: frontend
+      - name: Generate the API description and the types again
+        run: |
+          (cd backend && APP_ENV=test python -m app.cli openapi ../frontend/openapi.json)
+          (cd frontend && npm run gen:api)
+          git diff --exit-code
+
+  dependencies:
+    name: Known vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm audit --audit-level=high
+        working-directory: frontend
+      # CVE-2026-137940 (Pillow): only ImageMath with crafted TIFF files is affected. The app never opens
+      # images from users, and there is no fixed version yet. Details in SECURITY.md.
+      - run: pipx run pip-audit -r backend/requirements.txt --disable-pip --ignore-vuln CVE-2026-137940
+
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: backend/requirements.txt }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: pip install --require-hashes -r backend/requirements.txt
+      - run: npm ci && npm run build && npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run e2e
+        working-directory: frontend
+        env:
+          E2E_PYTHON: python
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7
+
+  docker:
+    name: Containers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start everything with Docker Compose
+        run: |
+          echo "ENCRYPTION_KEY=$(openssl rand -hex 32)" >> .env
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" >> .env
+          docker compose up --build --wait --wait-timeout 300
+      - name: Data survives a restart
+        run: |
+          python3 scripts/smoke_test.py http://127.0.0.1:8000 --keep-file /tmp/account.json
+          docker compose restart web worker
+          docker compose up --wait
+          python3 scripts/smoke_test.py http://127.0.0.1:8000 --keep-file /tmp/account.json
+      - name: One container with the memory of a free hosting plan
+        run: |
+          docker compose exec -T db createdb -U insightforge small
+          . ./.env
+          docker run -d --name small --network insightforge_default --memory 512m --memory-swap 512m \
+            -p 127.0.0.1:8200:8000 -e ENCRYPTION_KEY="$ENCRYPTION_KEY" -e STORAGE_BACKEND=database \
+            -e DATABASE_URL="postgresql://insightforge:$POSTGRES_PASSWORD@db:5432/small" -e JOB_MEMORY_MB=300 \
+            -e ANALYSIS_CONCURRENCY=1 -e POLARS_MAX_THREADS=1 -e MALLOC_ARENA_MAX=2 insightforge-ai
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8200/api/health && break; sleep 2; done
+          python3 scripts/smoke_test.py http://127.0.0.1:8200
+          docker stats --no-stream small
+          test "$(docker inspect -f '{{.State.OOMKilled}} {{.RestartCount}}' small)" = 'false 0'
+      - if: failure()
+        run: docker compose logs; docker logs small

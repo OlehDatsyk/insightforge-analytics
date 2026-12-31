@@ -1,0 +1,39 @@
+# Secrets and data of a running app
+.env
+.env.*
+!.env.example
+/data/
+*.db
+*.db-wal
+*.db-shm
+encryption.key
+
+# Uploaded or exported tables never belong in the repository. The generated example files are the exception.
+*.csv
+*.xls
+*.xlsx
+*.parquet
+!/sample-data/demo-*.csv
+!/sample-data/demo-*.xlsx
+
+# Dependencies, builds and caches
+.venv/
+node_modules/
+dist/
+__pycache__/
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+*.tsbuildinfo
+playwright-report/
+test-results/
+*.log
+
+# Editors and systems
+.claude/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
