@@ -79,4 +79,4 @@ Without an AI key nothing leaves the server. With one, the provider receives the
 
 [INSTRUCTION.md](INSTRUCTION.md): setup, settings, file formats, AI, tests, deployment · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md) · [MIT licence](LICENSE)
 
-The fonts [Onest](https://github.com/googlefonts/onest) (SIL Open Font License) and [DejaVu](backend/app/reports/fonts/LICENSE) keep their own licences.
+The fonts [Onest](https://github.com/googlefonts/onest) (SIL Open Font License) and [DejaVu](backend/app/reports/fonts/LICENSE.txt) keep their own licences.

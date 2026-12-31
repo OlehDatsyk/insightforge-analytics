@@ -243,4 +243,3 @@ export function ChartView({ data, name }: { data: ChartData; name: string }) {
 function NoData({ data }: { data: ChartData }) {
   return <p className="grid h-full place-items-center p-4 text-center text-muted">{data.notes?.[0] ?? "There are no values to show."}</p>;
 }
-
