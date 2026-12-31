@@ -409,7 +409,6 @@ def upgrade() -> None:
         batch_op.create_index(batch_op.f("ix_dashboard_widgets_dashboard_id"), ["dashboard_id"], unique=False)
 
 
-
 def downgrade() -> None:
     with op.batch_alter_table("dashboard_widgets", schema=None) as batch_op:
         batch_op.drop_index(batch_op.f("ix_dashboard_widgets_dashboard_id"))
