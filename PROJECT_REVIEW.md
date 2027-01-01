@@ -98,7 +98,7 @@ With 512 MB of memory and 0.1 processor (simulated with Docker, not measured on 
 
 ## Remaining risks
 
-- **Render:** the two blueprints were checked against Render's schema and simulated locally. No deployment on Render has been verified yet.
+- **Render:** the two blueprints were checked against Render's schema and simulated locally. On 2027-01-01 the free demo (`deploy/render-demo.yaml`) was deployed on Render and passed `scripts/smoke_test.py`; the redirect to HTTPS, the session cookie, the browser console and the server logs were checked too. `render.yaml` with PostgreSQL has not been deployed there yet.
 - **AI providers:** requests, refusals and errors were tested with simulated answers. A real key may still show differences, for example a model that does not support structured answers.
 - **AI texts:** the number check finds wrong numbers, not wrong reasoning. Interpretations are labelled and need judgement.
 - **macOS:** the start file was checked for syntax but not run on a Mac.

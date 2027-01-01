@@ -2,6 +2,8 @@
 
 Upload a CSV or Excel file and get answers you can check: statistics, charts, dashboards, forecasts and reports, plus an assistant that understands plain questions.
 
+**Try it: [insightforge-analytics.onrender.com](https://insightforge-analytics.onrender.com)**, a free demo whose first visit can take about a minute. All data in it is temporary, so please do not upload real data.
+
 **The rule behind the product: a language model never calculates.** Every number comes from a tested calculation engine that reads the rows of your file. An AI provider is optional. If one is connected, it may choose which calculation fits a question and put results into words, and each sentence with a number that is not in the results is removed.
 
 ![Dashboard with key figures, revenue by month and sales channels, made from generated demo data](frontend/public/dashboard.webp)
